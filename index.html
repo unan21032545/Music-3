@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music & Symbols ป.3 - เกมแตะจับคู่ดนตรีมหัศจรรย์ AR</title>
+    <!-- Tailwind CSS for modern, bright, child-friendly styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Prompt & Baloo 2 for a cute, legible appearance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- MediaPipe Hands CDN dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Baloo 2', 'Prompt', sans-serif;
+            background-color: #f5f3ff; /* Soft purple-tinted background */
+            overflow-x: hidden;
+        }
+        .bouncing-btn {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.05); }
+        }
+        /* Glowing effects for AR selections */
+        .glow-gold {
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.9);
+        }
+        .glow-purple {
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.9);
+        }
+        .glow-green {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.9);
+        }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col items-center justify-between p-4 bg-gradient-to-b from-purple-100 to-indigo-100">
+
+    <div class="absolute top-4 right-4 z-50 flex gap-2">
+        <button id="soundToggleBtn" onclick="toggleMute()" class="bg-white/90 hover:bg-white text-purple-600 font-semibold p-3 rounded-full shadow-md transition duration-200">
+            🔊 เปิดเสียงดนตรี
+        </button>
+    </div>
+
+    <!-- MAIN START SCREEN CONTAINER -->
+    <div id="startScreen" class="w-full max-w-4xl bg-white/95 rounded-3xl shadow-2xl p-6 md:p-10 my-auto text-center border-4 border-purple-400 relative z-10 transition-transform duration-300">
+        <div class="absolute -top-12 left-1/2 -translate-x-1/2 bg-purple-500 text-white font-extrabold px-8 py-3 rounded-full text-xl shadow-md border-2 border-white">
+            🎶 MUSIC GAME FOR KIDS!
+        </div>
+        
+        <h1 class="text-4xl md:text-5xl font-black text-purple-700 mt-6 mb-2 tracking-wide leading-tight">
+            ดนตรี & สัญลักษณ์ ป.3 <br>
+            <span class="text-amber-500 text-3xl md:text-4xl">✨ เกมแตะจับคู่ดนตรี AR ✨</span>
+        </h1>
+        <p class="text-gray-600 text-lg mb-6">เรียนรู้เครื่องดนตรีไทย ดนตรีสากล และตัวโน้ตด้วยกล้องเว็บแคม หรือระบบสัมผัสหน้าจอ!</p>
+
+        <!-- Category Select Grid -->
+        <div class="mb-8">
+            <h3 class="text-xl font-bold text-purple-900 mb-4 text-left border-b pb-2">เลือกหมวดหมู่ดนตรีที่ต้องการฝึกฝน:</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="categoryGrid">
+                <button onclick="selectCategory('all')" class="category-btn active bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-4 rounded-xl border-2 border-purple-400 shadow transition-all duration-200 text-sm md:text-base" data-category="all">
+                    🌈 สุ่มคำศัพท์ทั้งหมด
+                </button>
+                <button onclick="selectCategory('thai-instruments')" class="category-btn bg-white hover:bg-purple-50 text-purple-800 font-semibold py-3 px-4 rounded-xl border-2 border-gray-200 shadow transition-all duration-200 text-sm md:text-base" data-category="thai-instruments">
+                    🪘 เครื่องดนตรีไทย
+                </button>
+                <button onclick="selectCategory('western-instruments')" class="category-btn bg-white hover:bg-purple-50 text-purple-800 font-semibold py-3 px-4 rounded-xl border-2 border-gray-200 shadow transition-all duration-200 text-sm md:text-base" data-category="western-instruments">
+                    🎺 เครื่องดนตรีสากล
+                </button>
+                <button onclick="selectCategory('notation')" class="category-btn bg-white hover:bg-purple-50 text-purple-800 font-semibold py-3 px-4 rounded-xl border-2 border-gray-200 shadow transition-all duration-200 text-sm md:text-base" data-category="notation">
+                    🎼 ตัวโน้ตและสัญลักษณ์
+                </button>
+                <button onclick="selectCategory('elements')" class="category-btn bg-white hover:bg-purple-50 text-purple-800 font-semibold py-3 px-4 rounded-xl border-2 border-gray-200 shadow transition-all duration-200 text-sm md:text-base" data-category="elements">
+                    🥁 เสียงและจังหวะดนตรี
+                </button>
+                <button onclick="selectCategory('roles')" class="category-btn bg-white hover:bg-purple-50 text-purple-800 font-semibold py-3 px-4 rounded-xl border-2 border-gray-200 shadow transition-all duration-200 text-sm md:text-base" data-category="roles">
+                    🎤 บทบาทดนตรีและการร้อง
+                </button>
+            </div>
+        </div>
+
+        <!-- Start Methods Grid -->
+        <div class="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto mb-6">
+            <div class="bg-gradient-to-br from-amber-50 to-orange-100 p-5 rounded-2xl border-2 border-amber-300 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-lg font-bold text-amber-900 mb-2">📸 โหมดกล้องเว็บแคม (AR Mode)</h4>
+                    <p class="text-sm text-amber-800 mb-4">ใช้นิ้วชี้ของคุณ แตะดนตรีแล้วลากเส้นผ่านกล้องไปหาความหมายสุดท้าทาย!</p>
+                </div>
+                <button onclick="startGame('camera')" class="bouncing-btn bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 px-6 rounded-xl shadow-lg border-b-4 border-amber-700 text-lg transition-transform hover:scale-105">
+                    เปิดกล้องเล่นเกม 🚀
+                </button>
+            </div>
+            
+            <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-2xl border-2 border-purple-300 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-lg font-bold text-purple-900 mb-2">📱 โหมดหน้าจอสัมผัส/เมาส์</h4>
+                    <p class="text-sm text-purple-800 mb-4">สำหรับโทรศัพท์มือถือ หรือเมาส์คอมพิวเตอร์ทั่วไป แตะลากบนหน้าจออย่างง่ายดาย</p>
+                </div>
+                <button onclick="startGame('touch')" class="bouncing-btn bg-purple-500 hover:bg-purple-600 text-white font-extrabold py-3 px-6 rounded-xl shadow-lg border-b-4 border-purple-700 text-lg transition-transform hover:scale-105">
+                    ใช้เมาส์/สัมผัสจอ 🖱️
+                </button>
+            </div>
+        </div>
+
+        <!-- Instructions Info Box -->
+        <div class="bg-purple-50 p-4 rounded-xl text-purple-900 text-sm text-left border-l-4 border-purple-500 flex gap-3">
+            <span class="text-2xl">💡</span>
+            <div>
+                <p class="font-bold">วิธีเล่นเกมดนตรีแสนสนุก ป.3:</p>
+                <p>1. นำนิ้วชี้ (หรือเมาส์) ไปจ่อชี้ค้างไว้ที่ **คำศัพท์/เครื่องดนตรีด้านซ้าย** เป็นเวลา 0.5 วินาที เพื่อสร้างสายเชื่อมโยง</p>
+                <p>2. ลากสายเชื่อมโยงข้ามหน้าจอไปวางที่ **คำอธิบายความหมายดนตรีด้านขวา** ที่ถูกต้องเพื่อทำจังหวะคู่เสียง</p>
+                <p>3. แตะถูกได้รับคะแนน และห้ามพลาด "รอบโบนัส" ทุกๆ 20 วินาที เพื่อเก็บแต้มใหญ่ 50 คะแนน!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CAMERA INITIALIZATION AND PERMISSIONS MODAL -->
+    <div id="cameraLoadingScreen" class="hidden fixed inset-0 bg-black/80 z-50 flex flex-col items-center justify-center p-6 text-white">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-purple-400 mb-6"></div>
+        <h2 class="text-2xl font-bold mb-2">กำลังเรียกใช้งานกล้องและโหลด AI ตรวจจับมือ...</h2>
+        <p class="text-gray-300 text-center max-w-md">โปรดยอมรับสิทธิ์การเข้าใช้งานเว็บแคม เพื่อเปิดมิติการเล่นเกม AR ดนตรีอย่างสมบูรณ์แบบ!</p>
+    </div>
+
+    <!-- MAIN GAMEPLAY CANVAS AND DASHBOARD AREA -->
+    <div id="gamePlayArea" class="hidden w-full max-w-6xl flex flex-col gap-4 relative z-10">
+        
+        <!-- Scoreboard Header Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white/90 p-4 rounded-2xl shadow-lg border-2 border-purple-300">
+            <!-- Score box -->
+            <div class="bg-purple-600 text-white px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-inner">
+                <span class="text-xs uppercase tracking-wider font-semibold opacity-90">🏆 คะแนนดนตรี</span>
+                <span id="scoreDisplay" class="text-3xl font-black">0</span>
+            </div>
+
+            <!-- Time countdown box -->
+            <div id="timerContainer" class="bg-emerald-500 text-white px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-inner transition-colors duration-300">
+                <span class="text-xs uppercase tracking-wider font-semibold opacity-90">⏱️ เวลาคุมจังหวะ</span>
+                <span id="timeDisplay" class="text-3xl font-black">60s</span>
+            </div>
+
+            <!-- Total matches counter -->
+            <div class="bg-pink-500 text-white px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-inner">
+                <span class="text-xs uppercase tracking-wider font-semibold opacity-90">🎯 แตะสำเร็จ</span>
+                <span id="matchDisplay" class="text-3xl font-black">0 ครั้ง</span>
+            </div>
+
+            <!-- Selected music category -->
+            <div class="bg-amber-400 text-purple-950 px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-inner col-span-2 md:col-span-1 border border-yellow-500">
+                <span class="text-xs uppercase tracking-wider font-semibold opacity-95">🏷️ หมวดดนตรีปัจจุบัน</span>
+                <span id="activeCategoryDisplay" class="text-base font-bold text-center truncate w-full">สุ่มคำศัพท์ทั้งหมด</span>
+            </div>
+        </div>
+
+        <!-- Interactive AR Area -->
+        <div class="relative w-full aspect-[4/3] max-h-[65vh] bg-slate-950 rounded-3xl overflow-hidden border-4 border-white shadow-2xl">
+            <!-- Hidden Video Stream for Processing -->
+            <video id="webcamVideo" class="hidden" playsinline muted></video>
+            
+            <!-- Real Canvas where all WebCam frames and Game overlay cards are drawn -->
+            <canvas id="gameCanvas" class="w-full h-full object-cover"></canvas>
+            
+            <!-- Big Banner Toast Announcement (Bonus Rounds, Match notifications, etc.) -->
+            <div id="alertBanner" class="absolute inset-x-0 top-1/3 mx-auto max-w-lg scale-0 opacity-0 transition-all duration-300 pointer-events-none z-30 flex justify-center">
+                <div id="alertBannerContent" class="bg-yellow-400 text-purple-950 font-black text-2xl md:text-3xl px-8 py-4 rounded-2xl shadow-2xl border-4 border-white text-center">
+                    🔥 BONUS ROUND! 🔥
+                </div>
+            </div>
+
+            <!-- Floating visual helper if in CAMERA Mode -->
+            <div id="cameraTip" class="hidden absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm text-white px-4 py-2 rounded-full text-center text-xs md:text-sm z-20 pointer-events-none">
+                💡 ยื่นมือเข้ามาในกล้อง แล้วนำปลายนิ้วชี้ของคุณจ่อสัมผัสแผ่นโน้ตดนตรีได้เลย!
+            </div>
+        </div>
+
+        <!-- Footer Control Buttons -->
+        <div class="flex justify-between items-center bg-white/90 p-4 rounded-2xl shadow-lg border-2 border-purple-200">
+            <span class="text-purple-900 font-medium text-sm hidden md:inline">💡 ลากเส้นคลื่นเสียงดนตรีจากแผ่นป้ายด้านซ้าย ไปยังคำอธิบายที่ถูกต้องทางขวา</span>
+            <button onclick="requestQuitGame()" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3 px-8 rounded-xl shadow-md border-b-4 border-rose-700 transition duration-200 transform hover:scale-105 text-sm md:text-base">
+                ออกจากการเล่น 🚪
+            </button>
+        </div>
+    </div>
+
+    <!-- GAME OVER / RESULTS DISPLAY -->
+    <div id="gameOverScreen" class="hidden w-full max-w-2xl bg-white/95 rounded-3xl shadow-2xl p-8 my-auto text-center border-4 border-purple-400 relative z-10">
+        <div class="w-24 h-24 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-purple-400 animate-bounce">
+            <span class="text-5xl">👑</span>
+        </div>
+        
+        <h2 class="text-4xl font-extrabold text-purple-900 mb-2">จังหวะการเล่นจบลงแล้ว!</h2>
+        <p class="text-gray-500 text-lg mb-8">นี่คือสรุปผลการวัดแววและทักษะทฤษฎีดนตรี ป.3 ของคุณ</p>
+
+        <!-- Stats Board Dashboard -->
+        <div class="grid grid-cols-3 gap-4 mb-8 bg-purple-50 p-6 rounded-2xl border-2 border-purple-100">
+            <div class="bg-white p-4 rounded-xl border border-purple-200 shadow-sm">
+                <span class="block text-gray-500 text-xs font-semibold uppercase mb-1">คะแนนรวมสูงสุด</span>
+                <span id="finalScore" class="text-3xl font-black text-purple-700">0</span>
+            </div>
+            
+            <div class="bg-white p-4 rounded-xl border border-purple-200 shadow-sm">
+                <span class="block text-gray-500 text-xs font-semibold uppercase mb-1">แตะจังหวะสำเร็จ</span>
+                <span id="finalMatches" class="text-3xl font-black text-emerald-600">0</span>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-purple-200 shadow-sm">
+                <span class="block text-gray-500 text-xs font-semibold uppercase mb-1">เวลาเฉลี่ย/จังหวะ</span>
+                <span id="finalAvgTime" class="text-2xl font-black text-pink-600">0.0s</span>
+            </div>
+        </div>
+
+        <!-- Grade performance feedback -->
+        <div id="gradeBox" class="mb-8 p-4 bg-purple-100 rounded-xl border-2 border-purple-200 text-purple-950 font-bold">
+            🎉 คุณคือวาทยากรตัวน้อยชั้นเลิศ! ทักษะดนตรี ป.3 ของคุณยอดเยี่ยมมาก
+        </div>
+
+        <!-- Restart action buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onclick="restartGame()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3 px-8 rounded-xl shadow-lg border-b-4 border-purple-800 transition transform hover:scale-105">
+                เล่นใหม่อีกครั้ง 🔄
+            </button>
+            <button onclick="backToMain()" class="bg-gray-100 hover:bg-gray-200 text-purple-900 font-extrabold py-3 px-8 rounded-xl shadow-lg border border-gray-300 transition transform hover:scale-105">
+                กลับหน้าหลัก 🏠
+            </button>
+        </div>
+    </div>
+
+    <!-- CUSTOM INTERACTIVE MODALS (Replacing Alert & Confirm popups) -->
+    <!-- 1. ALERT DIALOG MODAL -->
+    <div id="customAlert" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-purple-400 shadow-2xl text-center transform scale-95 transition-transform duration-200">
+            <div class="text-4xl mb-2">📢</div>
+            <h3 class="text-2xl font-black text-purple-900 mb-2" id="customAlertTitle">แจ้งเตือน</h3>
+            <p class="text-gray-600 mb-6" id="customAlertText">ข้อความแจ้งเตือนเกมดนตรี</p>
+            <button onclick="closeCustomAlert()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3 px-8 rounded-xl shadow-md border-b-4 border-purple-800 transition transform hover:scale-105 w-full">
+                ตกลง 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. CONFIRM DIALOG MODAL -->
+    <div id="customConfirm" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-pink-400 shadow-2xl text-center transform scale-95 transition-transform duration-200">
+            <div class="text-4xl mb-2">🚪</div>
+            <h3 class="text-2xl font-black text-pink-900 mb-2">ต้องการออกจากเกม?</h3>
+            <p class="text-gray-600 mb-6">คุณแน่ใจหรือไม่ว่าต้องการจบการเล่นดนตรีในรอบนี้และกลับหน้าต่างหลัก?</p>
+            <div class="flex gap-3">
+                <button onclick="closeCustomConfirm(false)" class="bg-gray-200 hover:bg-gray-300 text-purple-950 font-bold py-3 px-6 rounded-xl border border-gray-300 w-1/2">
+                    เล่นต่อ 🎵
+                </button>
+                <button onclick="closeCustomConfirm(true)" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3 px-6 rounded-xl shadow-md border-b-4 border-rose-700 w-1/2">
+                    ออกเลย 🚪
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ========================================================
+           1. MUSIC & SYMBOL KNOWLEDGE DATABASE (GRADE 3 MUSIC)
+           ======================================================== */
+        const VOCABULARY_DB = [
+            // Category: thai-instruments (เครื่องดนตรีไทย)
+            { id: 1, term: "Ranat Ek", mean: "ระนาดเอก (เครื่องตี แผ่นไม้แขวนอู่ เสียงใสแกร่ง)", category: "thai-instruments" },
+            { id: 2, term: "Ching", mean: "ฉิ่ง (เครื่องตีประเภทโลหะ ขนาดเล็ก กำกับจังหวะเสียง ฉิ่ง-ฉับ)", category: "thai-instruments" },
+            { id: 3, term: "Taphon", mean: "ตะโพน (เครื่องตีขึงด้วยหนังสองหน้า ใช้บรรเลงในวงปี่พาทย์)", category: "thai-instruments" },
+            { id: 4, term: "Saw Duang", mean: "ซอด้วง (เครื่องสีสองสายเสียงแหลมสูง ใช้กระบอกกระดาษไม้รวก)", category: "thai-instruments" },
+            { id: 5, term: "Khlui Phiang Aw", mean: "ขลุ่ยเพียงออ (เครื่องเป่า มีรูบังคับเสียง ไม่มีลิ้น เสียงโหยหวน)", category: "thai-instruments" },
+            { id: 6, term: "Klong That", mean: "กลองทัด (กลองหน้าเดียวขนาดใหญ่ ตีด้วยค้อนยาวเสียงตูมเตม)", category: "thai-instruments" },
+            
+            // Category: western-instruments (เครื่องดนตรีสากล)
+            { id: 7, term: "Piano", mean: "เปียโน (เครื่องดนตรีคีย์บอร์ดลิ่มนิ้ว เสียงสร้างจากการเคาะสายเปียโน)", category: "western-instruments" },
+            { id: 8, term: "Guitar", mean: "กีตาร์ (เครื่องดนตรีประเภทดีด 6 สาย มีกล่องเสียงโค้งขดตัว)", category: "western-instruments" },
+            { id: 9, term: "Violin", mean: "ไวโอลิน (เครื่องดนตรีสีสาย คันสีขึงด้วยหางม้า ขนาดเล็กสุด)", category: "western-instruments" },
+            { id: 10, term: "Drum Kit", mean: "กลองชุด (กลุ่มเครื่องตีหลายรูปแบบ เช่น สแนร์ สแนร์ไฮแฮท กระเดื่อง)", category: "western-instruments" },
+            { id: 11, term: "Trumpet", mean: "ทรัมเป็ต (เครื่องเป่าทองเหลืองมีวาล์ว 3 ปุ่ม เสียงแหลมกังวาน)", category: "western-instruments" },
+            { id: 12, term: "Flute", mean: "ฟลูต (เครื่องเป่าลมไม้ไม่มีลิ้น วางพาดเป่าด้านข้างเฉียง)", category: "western-instruments" },
+            
+            // Category: notation (สัญลักษณ์ดนตรี)
+            { id: 13, term: "Treble Clef", mean: "กุญแจซอล (สัญลักษณ์หัวม้วนเริ่มจากเส้นที่ 2 กำหนดโน้ตซอล)", category: "notation" },
+            { id: 14, term: "Staff", mean: "บรรทัดห้าเส้น (ชุดเส้นขนานแนวนอน 5 เส้น 4 ช่อง ใช้เขียนโน้ต)", category: "notation" },
+            { id: 15, term: "Whole Note", mean: "โน้ตตัวกลม (ตัวโน้ตรูปวงรี มีค่าลากเสียงยาวที่สุด 4 จังหวะ)", category: "notation" },
+            { id: 16, term: "Half Note", mean: "โน้ตตัวขาว (ตัวโน้ตรูปรีสีขาว มีขีดหัวโน้ตตั้งขึ้น มีค่า 2 จังหวะ)", category: "notation" },
+            { id: 17, term: "Quarter Note", mean: "โน้ตตัวดำ (ตัวโน้ตหัวกลมทึบดำ มีเส้นหางตั้งขึ้น มีค่า 1 จังหวะ)", category: "notation" },
+            { id: 18, term: "Eighth Note", mean: "โน้ตเขบ็จหนึ่งชั้น (โน้ตตัวดำมีเบ็ดหนึ่งหาง มีค่าครึ่งจังหวะ)", category: "notation" },
+            
+            // Category: elements (เสียงและจังหวะดนตรี)
+            { id: 19, term: "Tempo", mean: "อัตราความเร็ว (ระดับความช้าหรือความเร็วของชีพจรเพลง)", category: "elements" },
+            { id: 20, term: "Pitch", mean: "ระดับเสียง (ความสูง-ต่ำของระดับคลื่นความถี่เสียงดนตรี)", category: "elements" },
+            { id: 21, term: "Beat", mean: "ชีพจรเคาะจังหวะ (จังหวะความเคาะพื้นฐานคงที่ที่นับสม่ำเสมอ)", category: "elements" },
+            { id: 22, term: "Melody", mean: "ทำนองเพลง (การเรียงร้อยตัวโน้ตตามความสูงต่ำสั้นยาวที่สวยงาม)", category: "elements" },
+            { id: 23, term: "Dynamics", mean: "ความดัง-เบา (น้ำหนักที่แสดงอารมณ์หนักเบาของเสียงดนตรี)", category: "elements" },
+            { id: 24, term: "Timbre", mean: "คุณลักษณะของเสียง (ความแตกต่างเสียงของแต่ละเครื่องดนตรี)", category: "elements" },
+            
+            // Category: roles (บทบาทดนตรีและการร้อง)
+            { id: 25, term: "Vocal", mean: "เสียงขับร้อง (การแสดงดนตรีโดยการใช้ระดับกล่องเสียงมนุษย์)", category: "roles" },
+            { id: 26, term: "Conductor", mean: "ผู้อำนวยเพลง (ผู้วาดลวดลายไม้คุมจังหวะและแสดงอารมณ์เพลง)", category: "roles" },
+            { id: 27, term: "Chorus", mean: "คณะประสานเสียง (การร้องประสานตั้งแต่ 2 ถึง 4 แนวเสียง)", category: "roles" },
+            { id: 28, term: "Solo", mean: "บรรเลงเดี่ยว (การเล่นเครื่องดนตรีชิ้นเดียวโชว์ทักษะเทคนิค)", category: "roles" },
+            { id: 29, term: "Acoustic", mean: "เสียงดนตรีแบบเพียว (เครื่องดนตรีที่ไม่ผ่านการขยายด้วยไฟฟ้า)", category: "roles" },
+            { id: 30, term: "Duet", mean: "การร้องคู่ (การแสดงบรรเลงของนักร้องหรือนักดนตรีสองคนพร้อมกัน)", category: "roles" }
+        ];
+
+        /* ========================================================
+           2. WEB AUDIO API SYNTHESIZER SOUND EFFECTS
+           ======================================================== */
+        let isMuted = false;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'success') {
+                // Happy musical major chord arpeggio (C Major Arpeggio)
+                const freqs = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+                freqs.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine'; // Pure sine wave for sweet sound
+                    osc.frequency.setValueAtTime(f, now + idx * 0.08);
+                    
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.4);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.45);
+                });
+            } else if (type === 'error') {
+                // Low slide dissonant note (Friction sound)
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.4);
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.42);
+            } else if (type === 'grab') {
+                // Harp pluck harmonic
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now); // A4 note
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+                
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            } else if (type === 'bonus') {
+                // Orchestral upward chime swell
+                const notes = [329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // E, G, C, E, G, C
+                notes.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.05);
+                    
+                    gain.gain.setValueAtTime(0.1, now + idx * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.05 + 0.3);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.05);
+                    osc.stop(now + idx * 0.05 + 0.35);
+                });
+            } else if (type === 'cheer') {
+                // Victory Fanfare (C-G-C-E-G)
+                const fanfare = [261.63, 392.00, 523.25, 659.25, 783.99];
+                const timing = [0, 0.1, 0.2, 0.3, 0.45];
+                fanfare.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + timing[idx]);
+                    gain.gain.setValueAtTime(0.15, now + timing[idx]);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + timing[idx] + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + timing[idx]);
+                    osc.stop(now + timing[idx] + 0.32);
+                });
+            } else if (type === 'tick') {
+                // Woodblock Metronome tick
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, now);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('soundToggleBtn');
+            if (isMuted) {
+                btn.innerHTML = "🔇 ปิดเสียงเพลง";
+                btn.classList.add('bg-rose-100', 'text-rose-600');
+            } else {
+                btn.innerHTML = "🔊 เปิดเสียงดนตรี";
+                btn.classList.remove('bg-rose-100', 'text-rose-600');
+            }
+        }
+
+        /* ========================================================
+           3. CUSTOM POPUP WIDGETS (Replacing native alert/confirm)
+           ======================================================== */
+        let onConfirmAction = null;
+
+        function showCustomAlert(title, text) {
+            document.getElementById('customAlertTitle').textContent = title;
+            document.getElementById('customAlertText').textContent = text;
+            const modal = document.getElementById('customAlert');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.firstElementChild.classList.remove('scale-95'), 10);
+        }
+
+        function closeCustomAlert() {
+            const modal = document.getElementById('customAlert');
+            modal.firstElementChild.classList.add('scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 150);
+        }
+
+        function showCustomConfirm(callback) {
+            onConfirmAction = callback;
+            const modal = document.getElementById('customConfirm');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.firstElementChild.classList.remove('scale-95'), 10);
+        }
+
+        function closeCustomConfirm(isConfirmed) {
+            const modal = document.getElementById('customConfirm');
+            modal.firstElementChild.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if (onConfirmAction) {
+                    onConfirmAction(isConfirmed);
+                    onConfirmAction = null;
+                }
+            }, 150);
+        }
+
+        /* ========================================================
+           4. CORE GAMEPLAY AND STATE INITIALIZATION
+           ======================================================== */
+        let gameMode = 'touch'; 
+        let selectedCategory = 'all'; 
+        let score = 0;
+        let timeRemaining = 60;
+        let gameActive = false;
+        let totalMatches = 0;
+        let gameTimerId = null;
+
+        let totalSolveTime = 0; 
+        let currentQuestionStartTime = 0; 
+        let vocabularyUsedSet = new Set(); 
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const videoElement = document.getElementById('webcamVideo');
+
+        const logicalWidth = 1024;
+        const logicalHeight = 768;
+
+        let activeEnglishWord = null; 
+        let optionsList = []; 
+        let englishCard = { x: 100, y: 300, w: 280, h: 140, hoverTime: 0 }; 
+
+        let handsTracked = {}; 
+        let activeDragLine = null; 
+        let touchDragState = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0 };
+
+        let particleSystem = [];
+        let successEffectTimer = 0; 
+        let successMarkPos = null; 
+        let wrongEffectTimer = 0;
+        let wrongMarkPos = null;
+
+        let bonusActive = false;
+        let bonusTimeRemaining = 0;
+        let bonusTimerId = null;
+        let nextBonusTriggerSecond = 40; 
+
+        let activeCameraStream = null;
+        let activeCameraUtil = null;
+        let isModelLoaded = false;
+        let handsAI = null;
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-purple-600', 'text-white', 'border-purple-400');
+                btn.classList.add('bg-white', 'text-purple-800', 'border-gray-200');
+            });
+            const activeBtn = document.querySelector(`[data-category="${cat}"]`);
+            activeBtn.classList.remove('bg-white', 'text-indigo-800', 'border-gray-200');
+            activeBtn.classList.add('active', 'bg-purple-600', 'text-white', 'border-purple-400');
+            
+            let thaiTitle = "สุ่มคำศัพท์ทั้งหมด";
+            if (cat === 'thai-instruments') thaiTitle = "หมวดเครื่องดนตรีไทย 🪘";
+            if (cat === 'western-instruments') thaiTitle = "หมวดเครื่องดนตรีสากล 🎺";
+            if (cat === 'notation') thaiTitle = "หมวดตัวโน้ตและสัญลักษณ์ 🎼";
+            if (cat === 'elements') thaiTitle = "หมวดเสียงและจังหวะดนตรี 🥁";
+            if (cat === 'roles') thaiTitle = "หมวดบทบาทดนตรีและการร้อง 🎤";
+            document.getElementById('activeCategoryDisplay').textContent = thaiTitle;
+        }
+
+        /* ========================================================
+           5. GAMEPLAY MECHANICS & DATA MANAGEMENT
+           ======================================================== */
+        function getCategoryWords(cat) {
+            if (cat === 'all') return VOCABULARY_DB;
+            return VOCABULARY_DB.filter(v => v.category === cat);
+        }
+
+        function spawnNewMatchPair() {
+            const availableList = getCategoryWords(selectedCategory);
+            
+            activeDragLine = null;
+            touchDragState.active = false;
+            englishCard.hoverTime = 0;
+            optionsList.forEach(opt => opt.activeHoverTime = 0);
+
+            let chosenWord = null;
+            let unusedWords = availableList.filter(item => !vocabularyUsedSet.has(item.id));
+            if (unusedWords.length === 0) {
+                vocabularyUsedSet.clear(); 
+                unusedWords = availableList;
+            }
+            
+            chosenWord = unusedWords[Math.floor(Math.random() * unusedWords.length)];
+            vocabularyUsedSet.add(chosenWord.id);
+            activeEnglishWord = chosenWord;
+
+            let distractors = availableList.filter(item => item.id !== chosenWord.id);
+            if (distractors.length < 3) {
+                distractors = VOCABULARY_DB.filter(item => item.id !== chosenWord.id);
+            }
+
+            distractors.sort(() => Math.random() - 0.5);
+            const selectedDistractors = distractors.slice(0, 3);
+
+            const choices = [
+                { text: chosenWord.mean, isCorrect: true, id: chosenWord.id },
+                ...selectedDistractors.map(d => ({ text: d.mean, isCorrect: false, id: d.id }))
+            ];
+            choices.sort(() => Math.random() - 0.5);
+
+            const boxHeight = 110;
+            const gapY = 30;
+            const startY = 120;
+            const colX = 540;
+            const boxWidth = 440; // Widened slightly to fit descriptive music text smoothly
+
+            optionsList = choices.map((choice, index) => {
+                return {
+                    text: choice.text,
+                    isCorrect: choice.isCorrect,
+                    id: choice.id,
+                    x: colX,
+                    y: startY + index * (boxHeight + gapY),
+                    w: boxWidth,
+                    h: boxHeight,
+                    activeHoverTime: 0
+                };
+            });
+
+            currentQuestionStartTime = Date.now();
+        }
+
+        function startBonusRound() {
+            if (!gameActive) return;
+            bonusActive = true;
+            bonusTimeRemaining = 10;
+            playSound('bonus');
+
+            const availableList = getCategoryWords(selectedCategory);
+            activeEnglishWord = availableList[Math.floor(Math.random() * availableList.length)];
+            
+            let distractors = VOCABULARY_DB.filter(item => item.id !== activeEnglishWord.id);
+            distractors.sort(() => Math.random() - 0.5);
+            
+            const choices = [
+                { text: activeEnglishWord.mean, isCorrect: true },
+                ...distractors.slice(0, 3).map(d => ({ text: d.mean, isCorrect: false }))
+            ];
+            choices.sort(() => Math.random() - 0.5);
+
+            const boxHeight = 110;
+            const gapY = 30;
+            const startY = 120;
+            const colX = 540;
+            const boxWidth = 440;
+
+            optionsList = choices.map((choice, index) => {
+                return {
+                    text: choice.text,
+                    isCorrect: choice.isCorrect,
+                    x: colX,
+                    y: startY + index * (boxHeight + gapY),
+                    w: boxWidth,
+                    h: boxHeight,
+                    activeHoverTime: 0
+                };
+            });
+
+            triggerBannerToast("💥 รอบโบนัสคุมจังหวะ! +50 แต้ม 💥", "gold");
+
+            if (bonusTimerId) clearInterval(bonusTimerId);
+            bonusTimerId = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(bonusTimerId);
+                    return;
+                }
+                bonusTimeRemaining--;
+                if (bonusTimeRemaining <= 0) {
+                    endBonusRound(false);
+                }
+            }, 1000);
+        }
+
+        function endBonusRound(success = false) {
+            bonusActive = false;
+            clearInterval(bonusTimerId);
+            if (!success) {
+                triggerBannerToast("หมดเวลารอบโบนัส ⏳", "gray");
+                spawnNewMatchPair();
+            }
+        }
+
+        function triggerBannerToast(text, colorType) {
+            const banner = document.getElementById('alertBanner');
+            const content = document.getElementById('alertBannerContent');
+            
+            content.textContent = text;
+            if (colorType === 'gold') {
+                content.className = "bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-400 text-purple-950 font-black text-2xl md:text-3xl px-8 py-4 rounded-2xl shadow-2xl border-4 border-white text-center animate-bounce";
+            } else if (colorType === 'success') {
+                content.className = "bg-emerald-500 text-white font-black text-2xl md:text-3xl px-8 py-4 rounded-2xl shadow-2xl border-4 border-white text-center";
+            } else {
+                content.className = "bg-slate-600 text-white font-black text-2xl md:text-3xl px-8 py-4 rounded-2xl shadow-2xl border-4 border-white text-center";
+            }
+
+            banner.classList.remove('scale-0', 'opacity-0');
+            banner.classList.add('scale-100', 'opacity-100');
+            
+            setTimeout(() => {
+                banner.classList.remove('scale-100', 'opacity-100');
+                banner.classList.add('scale-0', 'opacity-0');
+            }, 1800);
+        }
+
+        function evaluateMatchSelection(optionItem) {
+            const elapsedSeconds = (Date.now() - currentQuestionStartTime) / 1000;
+
+            if (optionItem.isCorrect) {
+                const reward = bonusActive ? 50 : 10;
+                score += reward;
+                totalMatches++;
+                totalSolveTime += elapsedSeconds;
+
+                playSound('success');
+                createExplosion(optionItem.x + optionItem.w / 2, optionItem.y + optionItem.h / 2);
+                successMarkPos = { x: optionItem.x + optionItem.w / 2, y: optionItem.y + optionItem.h / 2 };
+                successEffectTimer = 30; 
+
+                if (bonusActive) {
+                    triggerBannerToast("🎉 คีย์เสียงถูก! โบนัส +50 แต้ม", "gold");
+                    endBonusRound(true);
+                    spawnNewMatchPair();
+                } else {
+                    spawnNewMatchPair();
+                }
+            } else {
+                score = Math.max(0, score - 5);
+                playSound('error');
+                wrongMarkPos = { x: optionItem.x + optionItem.w / 2, y: optionItem.y + optionItem.h / 2 };
+                wrongEffectTimer = 30;
+
+                activeDragLine = null;
+                touchDragState.active = false;
+            }
+
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('matchDisplay').textContent = totalMatches + " ครั้ง";
+        }
+
+        /* ========================================================
+           6. CANVAS DESIGN ENGINE & PARTICLE SYSTEMS
+           ======================================================== */
+        function createExplosion(x, y) {
+            const colors = ['#facc15', '#a78bfa', '#ec4899', '#10b981', '#3b82f6', '#f43f5e'];
+            for (let i = 0; i < 35; i++) {
+                particleSystem.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.5) * 14 - 4, 
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: Math.random() * 8 + 5,
+                    life: 1.0,
+                    decay: Math.random() * 0.03 + 0.015
+                });
+            }
+        }
+
+        function updateAndDrawParticles() {
+            for (let i = particleSystem.length - 1; i >= 0; i--) {
+                const p = particleSystem[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.22; 
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particleSystem.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function renderScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Camera frame or dark sky learning field placeholder
+            ctx.save();
+            if (gameMode === 'camera' && videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                ctx.restore();
+                
+                ctx.fillStyle = "rgba(15, 23, 42, 0.45)"; 
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                gradient.addColorStop(0, '#2e1065'); // deep purple
+                gradient.addColorStop(1, '#0f052d'); // midnight violet
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Tech instructions helper
+                ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+                ctx.font = "bold 24px 'Prompt'";
+                ctx.textAlign = "center";
+                ctx.fillText("🖱️ โหมดระบบสัมผัส: นำเมาส์หรือนิ้วจิ้มแล้วลากเชื่อมโยงได้เลย", canvas.width / 2, canvas.height - 40);
+                ctx.restore();
+            }
+
+            // Draw English word target card
+            if (activeEnglishWord) {
+                const card = englishCard;
+                
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = bonusActive ? 'rgba(251, 191, 36, 0.7)' : 'rgba(167, 139, 250, 0.5)';
+                
+                const cardGradient = ctx.createLinearGradient(card.x, card.y, card.x, card.y + card.h);
+                if (bonusActive) {
+                    cardGradient.addColorStop(0, '#fef08a'); 
+                    cardGradient.addColorStop(1, '#d97706'); 
+                    ctx.strokeStyle = '#fef08a';
+                } else {
+                    cardGradient.addColorStop(0, '#faf5ff'); 
+                    cardGradient.addColorStop(1, '#c084fc'); 
+                    ctx.strokeStyle = '#581c87';
+                }
+
+                ctx.fillStyle = cardGradient;
+                ctx.lineWidth = 6;
+                drawRoundedRect(ctx, card.x, card.y, card.w, card.h, 24);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = bonusActive ? '#78350f' : '#49117c';
+                ctx.font = "bold 15px 'Prompt'";
+                ctx.textAlign = "center";
+                const catLabel = bonusActive ? "⭐ คีย์ดนตรีโบนัส" : "ป.3 ดนตรี";
+                ctx.fillText(catLabel, card.x + card.w / 2, card.y + 35);
+
+                ctx.fillStyle = bonusActive ? '#854d0e' : '#310a5c';
+                ctx.font = "bold 32px 'Prompt'";
+                ctx.fillText(activeEnglishWord.term, card.x + card.w / 2, card.y + 85);
+                
+                ctx.font = "500 13px 'Prompt'";
+                ctx.fillStyle = bonusActive ? '#854d0e' : '#6b21a8';
+                ctx.fillText("👈 ชี้จ่อค้างเพื่อเริ่มทำเสียง", card.x + card.w / 2, card.y + 120);
+                ctx.restore();
+
+                if (card.hoverTime > 0) {
+                    const percentage = Math.min(1, card.hoverTime / 500); 
+                    ctx.save();
+                    ctx.strokeStyle = '#10b981'; 
+                    ctx.lineWidth = 8;
+                    ctx.beginPath();
+                    ctx.arc(card.x + card.w / 2, card.y + card.h / 2, 75, -Math.PI / 2, (-Math.PI / 2) + (Math.PI * 2 * percentage));
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // Draw Target translation choices
+            optionsList.forEach(opt => {
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+
+                const optionGradient = ctx.createLinearGradient(opt.x, opt.y, opt.x, opt.y + opt.h);
+                optionGradient.addColorStop(0, '#ffffff');
+                optionGradient.addColorStop(1, '#fdf4ff');
+                
+                ctx.fillStyle = optionGradient;
+                ctx.strokeStyle = '#e9d5ff';
+                ctx.lineWidth = 4;
+                
+                if (opt.activeHoverTime > 0) {
+                    ctx.strokeStyle = '#d97706'; 
+                    ctx.shadowColor = 'rgba(217, 119, 6, 0.4)';
+                    ctx.shadowBlur = 15;
+                }
+
+                drawRoundedRect(ctx, opt.x, opt.y, opt.w, opt.h, 18);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1e1b4b';
+                ctx.font = "bold 16px 'Prompt'";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                wrapThaiText(ctx, opt.text, opt.x + opt.w / 2, opt.y + opt.h / 2, opt.w - 40, 24);
+                
+                if (opt.activeHoverTime > 0) {
+                    const hoverPercentage = Math.min(1, opt.activeHoverTime / 500);
+                    ctx.save();
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(opt.x + opt.w - 30, opt.y + opt.h / 2, 16, -Math.PI / 2, (-Math.PI / 2) + (Math.PI * 2 * hoverPercentage));
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            });
+
+            // Draw interactive connect lines
+            if (gameMode === 'camera' && activeDragLine) {
+                drawGlowingNeonLine(activeDragLine.startX, activeDragLine.startY, activeDragLine.currentX, activeDragLine.currentY, '#c084fc');
+            } else if (gameMode === 'touch' && touchDragState.active) {
+                drawGlowingNeonLine(touchDragState.startX, touchDragState.startY, touchDragState.currentX, touchDragState.currentY, '#ec4899');
+            }
+
+            // Draw MediaPipe Fingers pointer dots
+            if (gameActive && gameMode === 'camera') {
+                Object.keys(handsTracked).forEach(label => {
+                    const pt = handsTracked[label];
+                    
+                    ctx.save();
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = '#d97706';
+                    ctx.fillStyle = 'rgba(217, 119, 6, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 24, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = "bold 13px 'Prompt'";
+                    ctx.textAlign = "center";
+                    ctx.fillText(label === 'Left' ? "มือซ้าย 🫲" : "มือขวา 🫱", pt.x, pt.y - 30);
+                    ctx.restore();
+                });
+            }
+
+            // Draw Feedback Mark overlay icons (✅ Correct / ❌ Incorrect)
+            if (successEffectTimer > 0 && successMarkPos) {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, successEffectTimer / 10);
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath();
+                ctx.arc(successMarkPos.x, successMarkPos.y, 45, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = "bold 45px 'Prompt'";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("✅", successMarkPos.x, successMarkPos.y);
+                ctx.restore();
+                successEffectTimer--;
+            }
+
+            if (wrongEffectTimer > 0 && wrongMarkPos) {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, wrongEffectTimer / 10);
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(wrongMarkPos.x, wrongMarkPos.y, 45, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = "bold 45px 'Prompt'";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("❌", wrongMarkPos.x, wrongMarkPos.y);
+                ctx.restore();
+                wrongEffectTimer--;
+            }
+
+            updateAndDrawParticles();
+        }
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + width, y, x + width, y + height, radius);
+            ctx.arcTo(x + width, y + height, x, y + height, radius);
+            ctx.arcTo(x, y + height, x, y, radius);
+            ctx.arcTo(x, y, x + width, y, radius);
+            ctx.closePath();
+        }
+
+        function wrapThaiText(ctx, text, x, y, maxWidth, lineHeight) {
+            let words = text.split(" ");
+            if (words.length === 1 && text.length > 20) {
+                words = [text.substring(0, 18), text.substring(18)];
+            }
+            
+            let line = "";
+            let lines = [];
+
+            for (let i = 0; i < words.length; i++) {
+                let testLine = line + words[i] + " ";
+                let metrics = ctx.measureText(testLine);
+                let testWidth = metrics.width;
+                if (testWidth > maxWidth && i > 0) {
+                    lines.push(line);
+                    line = words[i] + " ";
+                } else {
+                    line = testLine;
+                }
+            }
+            lines.push(line.trim());
+
+            const totalHeight = lines.length * lineHeight;
+            let startY = y - (totalHeight / 2) + (lineHeight / 2);
+            for (let k = 0; k < lines.length; k++) {
+                ctx.fillText(lines[k], x, startY + k * lineHeight);
+            }
+        }
+
+        function drawGlowingNeonLine(x1, y1, x2, y2, colorHex) {
+            ctx.save();
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = colorHex;
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /* ========================================================
+           7. AR TRACKING INTERACTION LAYER (MEDIAPIPE)
+           ======================================================== */
+        function initMediaPipe() {
+            if (handsAI) return; 
+
+            handsAI = new Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+
+            handsAI.setOptions({
+                maxNumHands: 2,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.6,
+                minTrackingConfidence: 0.6
+            });
+
+            handsAI.onResults(onHandTrackerResults);
+        }
+
+        function onHandTrackerResults(results) {
+            if (!gameActive || gameMode !== 'camera') return;
+
+            handsTracked = {};
+
+            if (results.multiHandLandmarks && results.multiHandedness) {
+                for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+                    const landmarks = results.multiHandLandmarks[i];
+                    const handedness = results.multiHandedness[i];
+                    
+                    const handLabel = handedness.label; 
+                    const fingerTip = landmarks[8];
+                    
+                    const mappedX = (1 - fingerTip.x) * logicalWidth;
+                    const mappedY = fingerTip.y * logicalHeight;
+
+                    handsTracked[handLabel] = { x: mappedX, y: mappedY };
+                }
+            }
+
+            updateGameLogicAR();
+        }
+
+        function updateGameLogicAR() {
+            let activeHandsThisFrame = Object.keys(handsTracked);
+
+            if (activeEnglishWord) {
+                let handGrabbingThisFrame = null;
+                
+                activeHandsThisFrame.forEach(label => {
+                    const pt = handsTracked[label];
+                    const card = englishCard;
+                    if (pt.x >= card.x && pt.x <= card.x + card.w &&
+                        pt.y >= card.y && pt.y <= card.y + card.h) {
+                        handGrabbingThisFrame = label;
+                    }
+                });
+
+                if (handGrabbingThisFrame) {
+                    englishCard.hoverTime += 24; 
+                    if (englishCard.hoverTime >= 500) { 
+                        if (!activeDragLine) {
+                            playSound('grab');
+                            activeDragLine = {
+                                startX: englishCard.x + englishCard.w / 2,
+                                startY: englishCard.y + englishCard.h / 2,
+                                currentX: handsTracked[handGrabbingThisFrame].x,
+                                currentY: handsTracked[handGrabbingThisFrame].y,
+                                handType: handGrabbingThisFrame
+                            };
+                        }
+                    }
+                } else {
+                    englishCard.hoverTime = Math.max(0, englishCard.hoverTime - 12);
+                }
+            }
+
+            if (activeDragLine) {
+                const assignedHand = activeDragLine.handType;
+                
+                if (handsTracked[assignedHand]) {
+                    activeDragLine.currentX = handsTracked[assignedHand].x;
+                    activeDragLine.currentY = handsTracked[assignedHand].y;
+
+                    let hoveredOption = null;
+                    optionsList.forEach(opt => {
+                        const pt = handsTracked[assignedHand];
+                        if (pt.x >= opt.x && pt.x <= opt.x + opt.w &&
+                            pt.y >= opt.y && pt.y <= opt.y + opt.h) {
+                            hoveredOption = opt;
+                        }
+                    });
+
+                    if (hoveredOption) {
+                        hoveredOption.activeHoverTime += 24;
+                        if (hoveredOption.activeHoverTime >= 500) { 
+                            evaluateMatchSelection(hoveredOption);
+                        }
+                    } else {
+                        optionsList.forEach(opt => opt.activeHoverTime = Math.max(0, opt.activeHoverTime - 12));
+                    }
+                } else {
+                    activeDragLine = null;
+                }
+            }
+        }
+
+        /* ========================================================
+           8. MOUSE & TOUCH FALLBACK CONTROLS
+           ======================================================== */
+        function setupFallbackInteractions() {
+            function getEventVirtualCoordinates(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+                const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+                
+                const mappedX = ((clientX - rect.left) / rect.width) * logicalWidth;
+                const mappedY = ((clientY - rect.top) / rect.height) * logicalHeight;
+                return { x: mappedX, y: mappedY };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (!gameActive || gameMode !== 'touch') return;
+                const coords = getEventVirtualCoordinates(e);
+                initiateTouchDrag(coords);
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!gameActive || gameMode !== 'touch' || !touchDragState.active) return;
+                const coords = getEventVirtualCoordinates(e);
+                updateTouchDrag(coords);
+            });
+
+            canvas.addEventListener('mouseup', (e) => {
+                if (!gameActive || gameMode !== 'touch' || !touchDragState.active) return;
+                finalizeTouchDrag();
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (!gameActive || gameMode !== 'touch') return;
+                e.preventDefault();
+                const coords = getEventVirtualCoordinates(e);
+                initiateTouchDrag(coords);
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!gameActive || gameMode !== 'touch' || !touchDragState.active) return;
+                e.preventDefault();
+                const coords = getEventVirtualCoordinates(e);
+                updateTouchDrag(coords);
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (!gameActive || gameMode !== 'touch' || !touchDragState.active) return;
+                finalizeTouchDrag();
+            });
+
+            function initiateTouchDrag(coords) {
+                const card = englishCard;
+                if (coords.x >= card.x && coords.x <= card.x + card.w &&
+                    coords.y >= card.y && coords.y <= card.y + card.h) {
+                    
+                    playSound('grab');
+                    touchDragState = {
+                        active: true,
+                        startX: card.x + card.w / 2,
+                        startY: card.y + card.h / 2,
+                        currentX: coords.x,
+                        currentY: coords.y
+                    };
+                }
+            }
+
+            function updateTouchDrag(coords) {
+                touchDragState.currentX = coords.x;
+                touchDragState.currentY = coords.y;
+
+                optionsList.forEach(opt => {
+                    if (coords.x >= opt.x && coords.x <= opt.x + opt.w &&
+                        coords.y >= opt.y && coords.y <= opt.y + opt.h) {
+                        opt.activeHoverTime = 100; 
+                    } else {
+                        opt.activeHoverTime = 0;
+                    }
+                });
+            }
+
+            function finalizeTouchDrag() {
+                let matchingTarget = null;
+                optionsList.forEach(opt => {
+                    if (touchDragState.currentX >= opt.x && touchDragState.currentX <= opt.x + opt.w &&
+                        touchDragState.currentY >= opt.y && touchDragState.currentY <= opt.y + opt.h) {
+                        matchingTarget = opt;
+                    }
+                });
+
+                if (matchingTarget) {
+                    evaluateMatchSelection(matchingTarget);
+                } else {
+                    touchDragState.active = false;
+                }
+                touchDragState.active = false;
+            }
+        }
+
+        /* ========================================================
+           9. APPLICATION RUN LOOP & SCREEN LIFECYCLES
+           ======================================================== */
+        function resizeCanvas() {
+            canvas.width = logicalWidth;
+            canvas.height = logicalHeight;
+        }
+
+        function runGraphicsLoop() {
+            if (!gameActive) return;
+            renderScene();
+            requestAnimationFrame(runGraphicsLoop);
+        }
+
+        async function startGame(mode) {
+            gameMode = mode;
+            initAudio(); 
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            
+            resizeCanvas();
+
+            if (mode === 'camera') {
+                document.getElementById('cameraLoadingScreen').classList.remove('hidden');
+                initMediaPipe();
+
+                try {
+                    activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 640, height: 480, facingMode: "user" },
+                        audio: false
+                    });
+                    videoElement.srcObject = activeCameraStream;
+                    videoElement.play();
+
+                    activeCameraUtil = new Camera(videoElement, {
+                        onFrame: async () => {
+                            if (gameActive && gameMode === 'camera') {
+                                await handsAI.send({ image: videoElement });
+                            }
+                        },
+                        width: 640,
+                        height: 480
+                    });
+                    await activeCameraUtil.start();
+
+                    document.getElementById('cameraLoadingScreen').classList.add('hidden');
+                    document.getElementById('cameraTip').classList.remove('hidden');
+                } catch (err) {
+                    console.error("Camera loading failure:", err);
+                    document.getElementById('cameraLoadingScreen').classList.add('hidden');
+                    showCustomAlert("⚠️ ไม่พบอุปกรณ์กล้อง", "ไม่สามารถเริ่มทำงานระบบเว็บแคมได้ เกมจะปรับสลับเป็น 'โหมดหน้าจอสัมผัส/ใช้เมาส์' ให้คุณโดยอัตโนมัติ!");
+                    gameMode = 'touch';
+                }
+            } else {
+                document.getElementById('cameraTip').classList.add('hidden');
+            }
+
+            score = 0;
+            timeRemaining = 60;
+            totalMatches = 0;
+            totalSolveTime = 0;
+            nextBonusTriggerSecond = 40;
+            bonusActive = false;
+            vocabularyUsedSet.clear();
+
+            document.getElementById('scoreDisplay').textContent = "0";
+            document.getElementById('timeDisplay').textContent = "60s";
+            document.getElementById('matchDisplay').textContent = "0 ครั้ง";
+            document.getElementById('timerContainer').className = "bg-emerald-500 text-white px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-inner transition-colors duration-300";
+
+            document.getElementById('gamePlayArea').classList.remove('hidden');
+            gameActive = true;
+
+            spawnNewMatchPair();
+            runGraphicsLoop();
+
+            if (gameTimerId) clearInterval(gameTimerId);
+            gameTimerId = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(gameTimerId);
+                    return;
+                }
+
+                timeRemaining--;
+                document.getElementById('timeDisplay').textContent = timeRemaining + "s";
+
+                if (timeRemaining <= 10) {
+                    playSound('tick');
+                    document.getElementById('timerContainer').classList.remove('bg-emerald-500', 'bg-amber-500');
+                    document.getElementById('timerContainer').classList.add('bg-rose-500', 'animate-pulse');
+                } else if (timeRemaining <= 20) {
+                    document.getElementById('timerContainer').classList.remove('bg-emerald-500');
+                    document.getElementById('timerContainer').classList.add('bg-amber-500');
+                }
+
+                if (timeRemaining === nextBonusTriggerSecond) {
+                    startBonusRound();
+                    nextBonusTriggerSecond -= 20; 
+                }
+
+                if (timeRemaining <= 0) {
+                    concludeGamePlay();
+                }
+            }, 1000);
+        }
+
+        function concludeGamePlay() {
+            gameActive = false;
+            clearInterval(gameTimerId);
+            if (bonusTimerId) clearInterval(bonusTimerId);
+
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+            if (activeCameraUtil) {
+                activeCameraUtil.stop();
+                activeCameraUtil = null;
+            }
+
+            playSound('cheer');
+
+            const avgTime = totalMatches > 0 ? (totalSolveTime / totalMatches).toFixed(1) : "0.0";
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalMatches').textContent = totalMatches;
+            document.getElementById('finalAvgTime').textContent = avgTime + " วินาที";
+
+            let gradeText = "";
+            if (score >= 120) {
+                gradeText = "🌟 มหาคีตกรขั้นสุดยอด! (Superb Music Virtuoso) คุณจดจำเครื่องดนตรีและสัญลักษณ์ ป.3 ได้แม่นยำรวดเร็วมาก!";
+            } else if (score >= 70) {
+                gradeText = "🎉 ยอดเยี่ยมมาก! (Talented Musician) ทักษะโสตประสาทและความรู้ทางดนตรีของคุณอยู่ในเกณฑ์ดีเยี่ยม ฝึกฝนอีกนิดเพื่อความไร้ที่ติ!";
+            } else if (score >= 30) {
+                gradeText = "👍 พยายามได้ดีมาก! (Music Learner) คุ้นเคยกับบทเรียนดนตรีได้ดี ลองเล่นเพิ่มอีกรอบเพื่อเอาชนะสถิติเดิมเลย!";
+            } else {
+                gradeText = "💪 มาฝึกจังหวะกันใหม่! (Keep Practicing) อย่าเพิ่งยอมแพ้ มาเริ่มต้นจับคู่ตัวโน้ตกันใหม่อีกสักรอบเพื่ออัปเกรดคะแนนให้สูงขึ้น!";
+            }
+            document.getElementById('gradeBox').textContent = gradeText;
+
+            document.getElementById('gamePlayArea').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function requestQuitGame() {
+            showCustomConfirm((confirmed) => {
+                if (confirmed) {
+                    gameActive = false;
+                    clearInterval(gameTimerId);
+                    if (bonusTimerId) clearInterval(bonusTimerId);
+
+                    if (activeCameraStream) {
+                        activeCameraStream.getTracks().forEach(track => track.stop());
+                        activeCameraStream = null;
+                    }
+                    backToMain();
+                }
+            });
+        }
+
+        function backToMain() {
+            document.getElementById('gamePlayArea').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            startGame(gameMode);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            setupFallbackInteractions();
+        };
+    </script>
+</body>
+</html>
+```
+eof
